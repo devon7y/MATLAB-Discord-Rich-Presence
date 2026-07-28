@@ -17,7 +17,7 @@ This toolbox integrates Discord Rich Presence with MATLAB, allowing you to displ
 ## Installation
 
 1.  **Install the Toolbox**:
-    -   Download the `.mltbx` file from the [latest release](https://github.com/devon7y/MATLAB-Discord-Rich-Presence/releases/latest).
+    -   Download the `.mltbx` file from the [latest release](https://github.com/devon7y/Matlab-Discord-Presence/releases/latest).
     -   Double-click the `.mltbx` file or drag it into the MATLAB command window.
     -   Follow the on-screen instructions to complete the installation.
 
