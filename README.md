@@ -17,7 +17,7 @@ This toolbox integrates Discord Rich Presence with MATLAB, allowing you to displ
 ## Installation
 
 1.  **Install the Toolbox**:
-    -   Download the `.mltbx` file from the [releases page](https://github.com/devon7y/MATLAB-Discord-Rich-Presence/releases/tag/v1.0.0).
+    -   Download the `.mltbx` file from the [latest release](https://github.com/devon7y/MATLAB-Discord-Rich-Presence/releases/latest).
     -   Double-click the `.mltbx` file or drag it into the MATLAB command window.
     -   Follow the on-screen instructions to complete the installation.
 
@@ -63,6 +63,12 @@ This approach is necessary because MATLAB cannot directly interface with Discord
 ## Troubleshooting
 
 -   **"Python not found"**: Ensure Python is installed and its location is included in your system's `PATH` environment variable.
+
+    On Windows, install Python from [python.org](https://www.python.org/downloads/) rather than the Microsoft Store. The Store version places a stub named `python.exe` on your `PATH` that opens the Store instead of running Python; the toolbox skips that stub, but it can leave you with no usable interpreter.
 -   **"pypresence not installed"**: If the automatic installation fails, open a terminal or command prompt and run: `pip install pypresence`.
+-   **"The background helper did not start"**: Python launched but the helper script exited immediately, almost always because `pypresence` is missing from the interpreter the toolbox found. The warning names that interpreter; install `pypresence` into it specifically, then run `discordrpc.setup()` again.
 -   **Status not updating**: Make sure Discord is running and that you have enabled "Display current activity as a status message" in Discord's settings (User Settings > Activity Privacy).
+
+    You do not need to start Discord before MATLAB. The helper retries the connection every 15 seconds, so your status appears shortly after Discord comes up.
+-   **Status stuck after MATLAB closed**: The helper watches the MATLAB process that started it and exits within a few seconds of MATLAB going away, including after a crash or a force quit. If a status somehow persists, `discordrpc.stop()` in a new MATLAB session clears it.
 

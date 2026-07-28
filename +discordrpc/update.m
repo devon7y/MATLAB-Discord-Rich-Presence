@@ -13,18 +13,31 @@ function update(~, ~)
     % This function is not intended to be called directly by the user.
 
     persistent lastFile;
+    persistent lastCommFile;
 
     % --- Initialization ---
     if isempty(lastFile)
         lastFile = '';
     end
 
-    % Get communication file path from base workspace
-    commFilePath = evalin('base', 'discordRPCCommFile');
-    if isempty(commFilePath) || ~exist(commFilePath, 'file')
+    % Get communication file path
+    if ~isappdata(0, 'discordRPCCommFile')
         warning('Discord RPC: Communication file not found. Stopping integration.');
         discordrpc.stop();
         return;
+    end
+    commFilePath = getappdata(0, 'discordRPCCommFile');
+    if isempty(commFilePath) || ~isfile(commFilePath)
+        warning('Discord RPC: Communication file not found. Stopping integration.');
+        discordrpc.stop();
+        return;
+    end
+
+    % A restart creates a new communication file, so the cached value from the
+    % previous run must not suppress the first write to it.
+    if ~strcmp(commFilePath, lastCommFile)
+        lastCommFile = commFilePath;
+        lastFile = '';
     end
 
     % --- Get Active Editor File ---
@@ -41,15 +54,16 @@ function update(~, ~)
 
     % --- Check for File Change and Update Communication File ---
     if ~strcmp(currentFile, lastFile)
-        
-        lastFile = currentFile;
 
         % Write current file to communication file
         try
             fid = fopen(commFilePath, 'w');
+            if fid < 0
+                error('Could not open %s for writing.', commFilePath);
+            end
             fprintf(fid, '%s', currentFile);
             fclose(fid);
-            
+            lastFile = currentFile;
         catch e
             warning('Discord RPC: Could not write to communication file: %s', e.message);
         end

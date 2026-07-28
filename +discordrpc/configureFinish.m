@@ -3,9 +3,16 @@
 % Author: Devon Yanitski and Gemini CLI 0.1.13
 
 function success = configureFinish()
-    finishFile = fullfile(userpath, 'finish.m');
+    userFolder = userpath;
+    if isempty(userFolder)
+        warning('MATLAB''s user path is not set, so finish.m cannot be located.');
+        fprintf('Set it with userpath(''<folder>'') and run discordrpc.setup() again.\n');
+        success = false;
+        return;
+    end
+    finishFile = fullfile(userFolder, 'finish.m');
     stopCommand = 'discordrpc.stop();';
-    
+
     if isfile(finishFile)
         content = fileread(finishFile);
         if contains(content, stopCommand)
@@ -17,6 +24,9 @@ function success = configureFinish()
     
     try
         fid = fopen(finishFile, 'a+');
+        if fid < 0
+            error('Could not open %s for writing.', finishFile);
+        end
         fprintf(fid, '\n%% Stop Discord Rich Presence integration\n');
         fprintf(fid, '%s\n', stopCommand);
         fclose(fid);

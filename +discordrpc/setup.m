@@ -73,7 +73,11 @@ function success = installPypresence(pythonExecutable)
     fprintf('To fix this, please perform the following steps:\n');
     fprintf('1. Open a new Terminal (on macOS/Linux) or Command Prompt (on Windows).\n');
     fprintf('2. Copy and paste the following command into the terminal and press Enter:\n\n');
-    fprintf('   %s -m pip install pypresence --break-system-packages\n\n', pythonExecutable);
+    if ispc
+        fprintf('   "%s" -m pip install pypresence --user\n\n', pythonExecutable);
+    else
+        fprintf('   "%s" -m pip install pypresence --break-system-packages\n\n', pythonExecutable);
+    end
     fprintf('3. After the command completes successfully, return to MATLAB and run the setup again to complete the configuration:\n\n');
     fprintf('   discordrpc.setup()\n\n');
     fprintf('-----------------------------------------------------------------\n');
@@ -82,17 +86,28 @@ function success = installPypresence(pythonExecutable)
 end
 
 function success = configureStartup()
-    startupFile = fullfile(userpath, 'startup.m');
-    
+    % userpath can be empty, which would silently write startup.m into whatever
+    % the current folder happens to be.
+    userFolder = userpath;
+    if isempty(userFolder)
+        warning('MATLAB''s user path is not set, so startup.m cannot be located.');
+        fprintf('Set it with userpath(''<folder>'') and run discordrpc.setup() again.\n');
+        success = false;
+        return;
+    end
+    startupFile = fullfile(userFolder, 'startup.m');
+
     % Get the full path to this toolbox's root directory
     toolboxRoot = fileparts(fileparts(mfilename('fullpath')));
-    
+
     % Define the lines to be added to startup.m
     header = '%% Discord Rich Presence Integration';
     addpathLine = sprintf('addpath(''%s'');', toolboxRoot);
     startLine = 'discordrpc.start();';
 
-    % Check if already configured
+    % Check if already configured. Both lines are written as a pair, so a
+    % partial match (for example after the toolbox moved) re-adds the pair
+    % rather than trying to patch one line in place.
     if isfile(startupFile)
         content = fileread(startupFile);
         if contains(content, addpathLine) && contains(content, startLine)
@@ -101,10 +116,13 @@ function success = configureStartup()
             return;
         end
     end
-    
+
     % Write the configuration to startup.m
     try
         fid = fopen(startupFile, 'a+');
+        if fid < 0
+            error('Could not open %s for writing.', startupFile);
+        end
         fprintf(fid, '\n%s\n', header);
         fprintf(fid, '%s\n', addpathLine);
         fprintf(fid, '%s\n', startLine);
